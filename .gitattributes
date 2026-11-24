@@ -1,0 +1,6 @@
+# Normalise les fins de ligne : LF dans le dépôt et dans le dossier de travail
+* text=auto eol=lf
+
+# Exceptions Windows éventuelles
+*.bat text eol=crlf
+*.ps1 text eol=crlf
