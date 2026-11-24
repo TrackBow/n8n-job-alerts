@@ -1,0 +1,11 @@
+# Secrets
+.env
+*.credentials.json
+client_secret*.json
+
+# Exports bruts de n8n (peuvent contenir des IDs internes) : on ne commite que la version nettoyée
+workflows/raw/
+
+# Divers
+.DS_Store
+Thumbs.db

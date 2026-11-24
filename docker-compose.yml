@@ -1,0 +1,30 @@
+# docker-compose.yml — n8n auto-hébergé en local
+# Lancer :   docker compose up -d
+# Logs :     docker compose logs -f n8n
+# Arrêter :  docker compose down        (les données restent dans le volume)
+name: n8n_job_alerts
+
+services:
+  n8n:
+    # Version figée (lue dans .env) : la même config donne le même résultat
+    # aujourd'hui et dans 3 mois. On met à jour volontairement, pas par surprise.
+    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION}
+    container_name: n8n
+    restart: unless-stopped        # redémarre seul après un reboot de Docker, sauf si tu l'as arrêté
+    ports:
+      # "IP_hôte:port_hôte:port_conteneur"
+      # 127.0.0.1 = accessible uniquement depuis ton PC, pas depuis le réseau Wi-Fi.
+      - "127.0.0.1:5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Europe/Paris   # fuseau utilisé par les déclencheurs planifiés de n8n
+      - TZ=Europe/Paris                 # fuseau du système dans le conteneur (logs, dates)
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}   # chiffre les identifiants (Gmail, Sheets...) en base
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - N8N_DIAGNOSTICS_ENABLED=false   # pas de télémétrie
+    volumes:
+      # Volume nommé : Docker stocke les données hors du conteneur.
+      # /home/node/.n8n contient la base SQLite (workflows, identifiants chiffrés, historique).
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:
