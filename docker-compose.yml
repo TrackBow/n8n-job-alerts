@@ -8,7 +8,7 @@ services:
   n8n:
     # Version figée (lue dans .env) : la même config donne le même résultat
     # aujourd'hui et dans 3 mois. On met à jour volontairement, pas par surprise.
-    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION}
+    image: n8nio/n8n:${N8N_VERSION}
     container_name: n8n
     restart: unless-stopped        # redémarre seul après un reboot de Docker, sauf si tu l'as arrêté
     ports:
