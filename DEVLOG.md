@@ -58,6 +58,7 @@ Environ 2h
 **Impossible de publier l'application Google (bouton « Publier » grisé)**
 - *Cause :* la publication exige une page d'accueil, une politique de confidentialité et un domaine autorisé publics. `localhost` n'est pas un domaine valide.
 - *Décision :* rester en mode Test pour l'instant. Conséquence : l'autorisation expire tous les 7 jours, il faut reconnecter les credentials (« Sign in with Google »). À trancher en session 5 : publier avec GitHub Pages, ou rester en Test avec une alerte en cas d'échec (Error Workflow).
+
 ### Ce que j'ai compris
  
 **OAuth2**
@@ -90,3 +91,74 @@ Je n'ai pas d'alerte APEC active, et mon alerte Indeed « job Été » génère 
  
 **Temps passé :** environ 1 h 15
  
+
+---
+
+## Session 3 — Extraction des offres (2026-11-27)
+
+**Objectif :** transformer chaque mail d'alerte en une liste d'offres (une ligne par offre), quelle que soit la source.
+
+**Fait :**
+- [x] Gmail en mode complet (Simplify désactivé) : récupération des champs `text` et `html`
+- [x] Jeu de test figé : 10 mails épinglés (pin data)
+- [x] Nœud Switch : aiguillage par expéditeur (LinkedIn, Indeed, HelloWork) + sortie Fallback
+- [x] Parser LinkedIn (version texte du mail)
+- [x] Parser Indeed (version texte du mail)
+- [x] Parser HelloWork (version HTML, décodage des liens de suivi en base64)
+- [x] Nœud Merge : 64 offres réunies en un seul flux
+- [x] Écriture dans la Google Sheet avec les nouvelles colonnes (Salaire, Contrat, Clé)
+- [x] Parseurs versionnés dans `parsers/`
+
+### Architecture
+
+```
+Déclencheur → Gmail → Switch ─┬─ LinkedIn  → Parser LinkedIn  ─┐
+                              ├─ Indeed    → Parser Indeed    ─┼→ Merge → Google Sheets
+                              ├─ HelloWork → Parser HelloWork ─┘
+                              └─ Fallback (expéditeur inconnu)
+```
+
+Chaque parseur est un adaptateur : il traduit le format propre à une source vers un format commun (source, intitulé, entreprise, lieu, salaire, contrat, lien, clé). Ajouter une source (Welcome to the Jungle, APEC) = une recherche Gmail, une branche de Switch, un parseur. Le reste du workflow ne change pas.
+
+### Problèmes rencontrés / solutions
+
+**1. Parser LinkedIn v1 : champs décalés d'une ligne et lignes vides**
+- *Cause :* je supposais que chaque offre formait un paragraphe séparé par des lignes vides. LinkedIn n'est pas régulier : l'en-tête de l'alerte est parfois collé à la première offre, et le lien parfois dans le même paragraphe que l'offre.
+- *Solution (v2) :* raisonner en lignes et partir du lien de l'offre en remontant, en sautant les « badges » connus (« Cette entreprise recrute activement », « Postulez avec un CV », « 1 ancien collègue »…). Les 3 lignes au-dessus sont lieu, entreprise, intitulé.
+- *Leçon :* un parseur s'écrit en confrontant le code aux vraies données, pas d'un seul jet.
+
+**2. Doublons**
+- *Cause :* la même offre apparaît dans plusieurs mails, et parfois deux fois dans le même mail (section « offres issues de vos autres alertes »).
+- *Solution :* une clé unique par offre (`linkedin-<id>`, `indeed-<jk>`, `hellowork-<id>`) et un `Set` pour ne garder que la première occurrence. 23 offres LinkedIn → 18.
+
+**3. Une description d'annonce prise pour un salaire (Indeed)**
+- *Cause :* la règle « première ligne contenant € » était trop large.
+- *Solution :* motif précis : un nombre, €, puis « par an/mois/semaine/jour/heure ». Testé sur des cas positifs et négatifs (test de non-régression).
+
+### Ce que j'ai compris
+
+**Structure d'un e-mail**
+Un mail contient souvent deux versions : HTML (mise en page) et texte brut. Selon la source, l'une est plus facile à exploiter : LinkedIn et Indeed ont une version texte régulière, HelloWork n'est exploitable qu'en HTML. Les en-têtes (`received`, `dkim-signature`, `arc-seal`) tracent le parcours du mail et prouvent son expéditeur.
+
+**Parseur déterministe plutôt que LLM pour l'extraction**
+Un parseur donne toujours le même résultat pour la même entrée, il est testable et instantané. Un petit LLM local sur 100 Ko de HTML serait lent et ferait des erreurs. Le LLM sera réservé au jugement des offres.
+
+**Switch et Fallback**
+Le Switch envoie chaque item vers la branche dont la règle est vraie (comme un `switch/case`). La sortie Fallback récupère les cas imprévus : un système ne doit pas perdre de données en silence.
+
+**Nettoyage des liens et clé unique**
+On retire les paramètres de suivi pour obtenir un lien court et stable. La clé (`source-identifiant`) identifie une offre de façon unique et servira au dédoublonnage entre exécutions (session 5). Limite connue : une même offre publiée sur deux sites a deux clés différentes.
+
+**Merge**
+Réunit les branches en un seul flux (mode Append). Indispensable pour traiter toutes les offres ensemble (dédoublonnage, classement).
+
+**Dates ISO 8601**
+Format `2026-11-27T12:12:57.000Z`, où `Z` signifie UTC. Lecture avec `DateTime.fromISO()` (Luxon).
+
+**Code versionné hors de n8n**
+Les parseurs sont aussi dans `parsers/` : lisibles sur GitHub, modifications tracées par Git. Attention, le fichier et le nœud n8n sont deux copies indépendantes à garder synchronisées.
+
+**Constat sur les données**
+Sur 64 offres, une minorité est pertinente : beaucoup de stages, d'alternances, d'offres hors zone (Nantes, Lyon, Montréal) et de « jobs d'été ». HelloWork est la source la plus ciblée, Indeed la plus bruitée. Les données des sources peuvent être fausses (un stage marqué CDI sur HelloWork) : il faudra juger aussi sur l'intitulé.
+
+**Temps passé :** environ 1 h 30
