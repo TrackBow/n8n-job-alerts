@@ -59,7 +59,7 @@ Prérequis : Docker Desktop, Ollama avec le modèle `gemma3:4b` (`ollama pull ge
 ```bash
 git clone https://github.com/TrackBow/n8n-job-alerts.git
 cd n8n-job-alerts
-cp .env.example .env          # puis remplir N8N_ENCRYPTION_KEY (openssl rand -hex 32)
+cp .env.example .env          
 docker compose up -d
 ```
 
