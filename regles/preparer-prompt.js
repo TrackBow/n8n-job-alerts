@@ -6,13 +6,15 @@ const CONSIGNES = `Tu tries des offres d'emploi pour un candidat. Réponds uniqu
 
 Profil du candidat :
 - Ingénieur diplômé en 2026 (INSA Hauts-de-France, audiovisuel et multimédia), premier emploi.
-- Recherche un CDI ou CDD d'ingénieur ou de développeur : développement logiciel (Python surtout), IA / machine learning / LLM, traitement du signal, systèmes audiovisuels.
+- Recherche un CDI ou CDD d'ingénieur ou de développeur : développement logiciel (Python surtout), IA / machine learning / LLM, data (data engineering, data science), traitement du signal, systèmes audiovisuels.
 - Expérience : débutant. Accepte les postes demandant jusqu'à 3 ans d'expérience.
 - Zone : département du Nord (59), Hainaut belge (Mons, Tournai, Mouscron, Charleroi) et Courtrai, ou télétravail complet.
+- Quand le lieu est marqué "zone vérifiée", il est dans la zone : n'écarte jamais une offre pour son lieu dans ce cas.
 
 Décision :
 - "a_regarder" si le poste est technique, dans ses domaines, compatible avec un débutant et dans la zone.
 - "a_ecarter" si : poste non technique (vente, restauration, logistique, commerce…), domaine sans rapport, plus de 3 ans d'expérience clairement exigés (Senior, Lead, Expert, Manager, sauf mention junior), ou lieu hors zone.
+- Tout poste de développeur, d'ingénieur logiciel, data ou IA est un poste technique.
 - En cas de doute, choisis "a_regarder".
 
 Justification : une seule phrase de 15 mots maximum, en français.`;
@@ -32,7 +34,8 @@ return $input.all().map((item) => {
   const description = [
     `Intitulé : ${o.intitule}`,
     `Entreprise : ${o.entreprise || 'non précisée'}`,
-    `Lieu : ${o.lieu || 'non précisé'}${o.zone === 'inconnu' ? ' (zone à vérifier)' : ''}`,
+    // Le pré-filtre a déjà vérifié le lieu : on le dit au modèle pour qu'il ne le rejuge pas
+    `Lieu : ${o.lieu || 'non précisé'} (${o.zone === 'zone' ? 'zone vérifiée' : 'zone à vérifier'})`,
     o.contrat ? `Contrat : ${o.contrat}` : '',
     o.salaire ? `Salaire : ${o.salaire}` : '',
   ].filter(Boolean).join('\n');
