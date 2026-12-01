@@ -37,6 +37,12 @@ const VILLES_HORS_ZONE = new Set([
   'valbonne', 'sophia antipolis', 'rouen', 'amiens', 'reims', 'tours', 'orleans', 'brest',
   'bruxelles', 'brussels', 'anvers', 'gand', 'liege', 'namur', 'luxembourg',
   'velizy-villacoublay', 'levallois-perret', 'palaiseau', 'bruz', 'tigery', 'nanterre',
+  // Pôles d'emploi d'Île-de-France souvent cités sans département sur LinkedIn
+  'la defense', 'paris la defense', 'courbevoie', 'puteaux', 'boulogne-billancourt',
+  'issy-les-moulineaux', 'saint-denis', 'neuilly-sur-seine', 'rueil-malmaison', 'montrouge',
+  'massy', 'saclay', 'guyancourt', 'saint-ouen', 'saint-ouen-sur-seine', 'clichy', 'meudon',
+  'suresnes', 'malakoff', 'vincennes', 'montreuil', 'ivry-sur-seine', 'cergy', 'versailles',
+  'saint-quentin-en-yvelines', 'marne-la-vallee', 'noisy-le-grand', 'creteil', 'evry',
 ]);
 
 function evaluerLieu(lieuBrut) {
