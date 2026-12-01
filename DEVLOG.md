@@ -162,3 +162,133 @@ Les parseurs sont aussi dans `parsers/` : lisibles sur GitHub, modifications tra
 Sur 64 offres, une minorité est pertinente : beaucoup de stages, d'alternances, d'offres hors zone (Nantes, Lyon, Montréal) et de « jobs d'été ». HelloWork est la source la plus ciblée, Indeed la plus bruitée. Les données des sources peuvent être fausses (un stage marqué CDI sur HelloWork) : il faudra juger aussi sur l'intitulé.
 
 **Temps passé :** environ 1 h 30
+
+---
+
+## Session 4 — Classement des offres : règles puis LLM local (2026-11-28)
+
+**Objectif :** classer chaque offre en « à regarder » ou « à écarter », gratuitement, avec un LLM qui tourne sur mon portable.
+
+**Fait :**
+- [x] Critères définis : Nord (59), Hainaut belge (Mons, Tournai, Mouscron, Charleroi) et Courtrai, télétravail accepté, séniorité non filtrée
+- [x] Pré-filtre par règles (`regles/prefiltre.js`) : stage, alternance, apprentissage, bénévolat, job d'été, lieu hors zone
+- [x] Nœud If « À juger ? » : seules les offres non écartées partent au LLM
+- [x] WSL 2 limité à 4 Go de RAM (`.wslconfig`) pour laisser de la place à Ollama
+- [x] Ollama sous Windows, modèle `gemma3:4b` (déjà installé), `llava` supprimé (4,7 Go libérés)
+- [x] Connexion conteneur n8n → Ollama via `host.docker.internal:11434`
+- [x] Appel direct de l'API HTTP d'Ollama (`/api/chat`) avec sortie JSON imposée par un schéma
+- [x] Nœuds `Préparer le prompt` et `Lire la réponse` (`regles/preparer-prompt.js`, `regles/lire-reponse.js`)
+
+### Architecture
+
+```
+Merge → Pré-filtre → À juger ? ─┬─ oui → Préparer le prompt → Ollama (HTTP) → Lire la réponse → Google Sheets
+                                └─ non → écartée (raison notée)
+```
+
+### Problèmes rencontrés / solutions
+
+**1. Choix du modèle parmi ceux déjà installés**
+- *Constat :* la plupart de mes modèles étaient des modèles d'embeddings (nomic-embed-text, mxbai-embed-large…), installés pour mon stage RAG. Ils transforment un texte en vecteur mais ne génèrent pas de texte : ils ne peuvent pas juger une offre.
+- *Choix :* `gemma3:4b` (génération, 4 milliards de paramètres, quantifié en 4 bits).
+
+**2. Environ 80 secondes par offre au lieu de 13**
+- *Hypothèse de départ (fausse) :* le schéma JSON imposé ralentirait la génération. Hypothèse reportée à la session 5 pour être testée.
+
+### Ce que j'ai compris
+
+**Règles d'abord, LLM ensuite**
+Les règles décident seulement quand elles sont sûres (« écarté » ou « à juger »). Ce qu'elles ne savent pas classer (lieu inconnu) part au LLM au lieu d'être jeté. Résultat : 28 offres sur 64 (44 %) écartées sans aucun appel au modèle.
+
+**Client et serveur Ollama**
+Comme Docker : la commande `ollama` envoie des requêtes HTTP à un serveur (port 11434), que n8n appelle aussi directement.
+
+**Quantification**
+Chaque poids du modèle stocké sur 4 bits au lieu de 16 : environ 4 fois plus léger, perte de qualité modérée. C'est ce qui rend un modèle de 4 milliards de paramètres utilisable sur un processeur de portable.
+
+**Sortie structurée**
+Le paramètre `format` reçoit un schéma JSON : Ollama contraint le modèle à produire exactement `{"decision": "a_regarder" | "a_ecarter", "justification": "..."}`. Avec `temperature: 0`, la même offre donne toujours la même réponse.
+
+**Temps passé :** environ 2 h
+
+---
+
+## Session 5 — Fiabilisation et mise en production (2026-12-01)
+
+**Objectif :** comprendre la lenteur du LLM, ne jamais traiter deux fois le même mail ni la même offre, planifier le workflow et être prévenu des pannes.
+
+**Fait :**
+- [x] Lenteur du LLM expliquée par l'expérience
+- [x] Prompt corrigé : la zone déjà vérifiée par les règles est transmise au modèle
+- [x] Libellé Gmail `n8n-traite` posé en fin d'exécution, mails marqués exclus de la recherche
+- [x] Nœud If « À regarder ? » : seules les offres retenues sont écrites dans la feuille
+- [x] Dédoublonnage par clé contre la feuille, avant le LLM (`Clés existantes` + `Retirer les doublons`)
+- [x] Schedule Trigger : `0 9-21/3 * * *` (9 h, 12 h, 15 h, 18 h, 21 h, heure de Paris)
+- [x] Mise en production et premier traitement réel à 12 h : 74 offres retenues, 49 conversations marquées
+- [x] Pré-filtre enrichi : pôles d'emploi d'Île-de-France hors zone, technologies de niche écartées (Sage X3, SAP, AS400, COBOL, WinDev)
+- [x] Prompt simplifié : le langage et la séniorité ne sont plus des critères
+- [x] Workflow « Alerte erreurs » (Error Trigger → e-mail), testé en conditions réelles
+- [x] Versions publiées dans n8n : v1.0 à v1.1.x
+
+### Architecture
+
+```
+Schedule Trigger ─┐
+Déclencheur manuel ┴→ Gmail (-label:n8n-traite) ─┬─ Switch → 3 parseurs → Merge → Pré-filtre → À juger ?
+                                                 │     → Clés existantes → Retirer les doublons → Préparer le prompt
+                                                 │     → Ollama → Lire la réponse → À regarder ? → Google Sheets
+                                                 └─ (branche du bas, exécutée en dernier) → Marquer comme traité
+
+En cas d'échec d'une exécution planifiée : Alerte erreurs (Error Trigger → Gmail)
+```
+
+### Problèmes rencontrés / solutions
+
+**1. Le mystère des 70 secondes par offre**
+- *Hypothèse :* le schéma JSON imposé ralentirait la génération.
+- *Test :* remplacer le schéma par `format: 'json'`. Les durées ont baissé, mais le modèle a « oublié » la justification (10 tokens au lieu de 33). La vitesse d'écriture, elle, n'a pas changé.
+- *Vraie cause :* les heures `created_at` des réponses, espacées d'environ 6 à 12 s alors que chaque appel affichait 50 à 90 s, montraient que toutes les requêtes partaient en même temps. Ollama les traitait une par une, et chaque durée incluait l'attente des autres.
+- *Conclusion :* hypothèse infirmée. Le schéma est conservé (il garantit une réponse complète). Le vrai coût est d'environ 10 s par offre, modèle chargé.
+
+**2. Le Batching de n8n ne rend pas les appels séquentiels**
+- *Constat :* malgré *Items per Batch = 1*, les durées s'empilaient (13 s, 23 s, 32 s) : n8n n'attend pas la réponse d'un lot avant d'envoyer le suivant.
+- *Solution retenue :* Ollama sert lui-même de file d'attente ; Timeout porté à 1 h pour que les dernières requêtes d'un gros lot ne soient pas coupées. Alternative si besoin : nœud Loop Over Items.
+
+**3. Faux négatif : « Data Engineer » chez Oney (Croix) écarté**
+- *Justification du LLM :* « data engineering, hors zone et non technique ». Les trois raisons étaient fausses.
+- *Cause :* un modèle de 4 milliards de paramètres ne connaît pas Croix ; il invente, puis justifie après coup.
+- *Solution :* transmettre l'information déjà vérifiée (`Lieu : Croix (zone vérifiée)`) et interdire au modèle d'écarter pour le lieu dans ce cas. Ajout de la data aux domaines.
+
+**10. Bug détecté par l'alerte : « The value in the JSON Body field is not valid JSON »**
+- *Contexte :* test de panne volontaire (Ollama arrêté avant l'exécution de 15 h). On attendait une connexion refusée.
+- *Diagnostic :* l'erreur est arrivée avant tout appel à Ollama. `JSON.stringify($json.requete)` valait `undefined` : les items n'avaient pas de champ `requete`. En ouvrant l'exécution, la sortie de « Préparer le prompt » contenait des offres annotées par le pré-filtre.
+- *Cause :* en copiant les fichiers, le code de `prefiltre.js` avait été collé dans le nœud « Préparer le prompt ».
+- *Solution :* recoller le bon code. 
+
+### Ce que j'ai compris
+
+**Faux négatifs et faux positifs**
+Pour ce projet, une bonne offre écartée (faux négatif) est bien plus grave qu'une offre inutile gardée (faux positif, 10 secondes de lecture). D'où la consigne « en cas de doute, à regarder ».
+
+**Répartir le travail entre règles et LLM**
+Chaque fois que j'ai confié au petit modèle une décision exprimable en mots-clés (zone, langage, séniorité), il l'a prise de façon incohérente. Les règles traitent ce qui est vérifiable, le LLM seulement ce qui demande d'interpréter. Et pour évaluer un filtre, il faut regarder ce qu'il rejette, pas seulement ce qu'il garde : le LLM écarte environ un tiers des offres qu'il juge (35 sur 109 au premier traitement).
+
+**Ordre d'exécution des branches**
+En mode v1, n8n exécute d'abord la branche du haut jusqu'au bout, puis celle du bas. Une erreur arrête tout. C'est une règle implicite liée à la position sur le canevas : documentée par une note collante à côté du nœud.
+
+**Cron**
+Cinq champs : minute, heure, jour du mois, mois, jour de la semaine. `0 9-21/3 * * *` = à la minute 0, de 9 h à 21 h toutes les 3 heures, tous les jours. Le fuseau vient de `GENERIC_TIMEZONE`.
+
+**Error Workflow**
+Un second workflow, déclenché par n8n quand une exécution planifiée échoue (pas une exécution manuelle). Il reçoit le nom du workflow, le dernier nœud exécuté, le message d'erreur et le lien vers l'exécution. Testé par une vraie panne : il a détecté un bug que je n'avais pas vu.
+
+**Limites du fonctionnement sur portable**
+Le workflow ne tourne que si le PC est allumé avec Docker et Ollama lancés. Une exécution manquée n'est pas rattrapée par n8n, mais les mails non marqués sont traités à la suivante. Un fonctionnement permanent demanderait une machine toujours allumée (petit serveur, VPS).
+
+**Reste à faire :**
+- [ ] Tester la v1.1.1 (correction de « Préparer le prompt ») puis la publier
+- [ ] Remettre `newer_than:7d` après le rattrapage
+- [ ] E-mail d'alerte au format HTML (retours à la ligne)
+- [ ] Facultatif : onglet « Écartées » pour auditer le LLM et dédoublonner aussi les offres écartées
+
+**Temps passé :** environ 4 h
