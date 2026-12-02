@@ -285,9 +285,16 @@ Un second workflow, déclenché par n8n quand une exécution planifiée échoue 
 **Limites du fonctionnement sur portable**
 Le workflow ne tourne que si le PC est allumé avec Docker et Ollama lancés. Une exécution manquée n'est pas rattrapée par n8n, mais les mails non marqués sont traités à la suivante. Un fonctionnement permanent demanderait une machine toujours allumée (petit serveur, VPS).
 
+**Bilan de la mise en production :**
+- Exécutions planifiées de 18 h, 21 h (1er décembre) et 9 h (2 décembre) réussies, sans aucune alerte.
+- Durées : 16 min 32 s pour le rattrapage (mails laissés de côté depuis 15 h et fenêtre élargie à 14 jours), puis 4 min 23 s et 2 min 34 s en régime normal.
+- 131 offres retenues dans la feuille ; un seul mail d'alerte non encore traité sur 14 jours (arrivé après l'exécution de 9 h).
+- Le chiffre affiché à côté du libellé `n8n-traite` dans Gmail compte les conversations non lues, pas les mails non traités.
+- 4 offres ajoutées avant les corrections (Courbevoie, La Défense, deux Sage X3) supprimées à la main : le dédoublonnage les protège, elles ne seraient jamais retraitées.
+
 **Reste à faire :**
-- [ ] Tester la v1.1.1 (correction de « Préparer le prompt ») puis la publier
-- [ ] Remettre `newer_than:7d` après le rattrapage
+- [x] Tester la v1.1.1 (correction de « Préparer le prompt ») puis la publier
+- [x] Remettre `newer_than:7d` après le rattrapage (rattrapage terminé le 2 décembre : à publier en v1.1.2)
 - [ ] E-mail d'alerte au format HTML (retours à la ligne)
 - [ ] Facultatif : onglet « Écartées » pour auditer le LLM et dédoublonner aussi les offres écartées
 
