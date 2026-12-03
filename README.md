@@ -2,7 +2,7 @@
 
 Tri automatique de mes alertes emploi Gmail (LinkedIn, Indeed, HelloWork) : extraction des offres, pré-filtre par règles, classement par un **LLM local**, puis export dans une **Google Sheet**. Le tout avec **n8n** auto-hébergé dans **Docker**, 100 % gratuit.
 
-![Workflow n8n](docs/workflow.png)
+![Workflow n8n](docs/captures/workflow.png)
 
 ## Résultat
 
