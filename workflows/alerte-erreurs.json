@@ -1,0 +1,59 @@
+{
+  "name": "Alerte erreurs",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -416,
+        -32
+      ],
+      "id": "419106e3-537f-464e-a8bf-442cdeadc47a",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "sendTo": "ton.adresse@gmail.com",
+        "subject": "=[n8n] Échec : {{ $json.workflow.name }}",
+        "message": "=<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\">\n  <h2 style=\"color:#c0392b;margin:0 0 12px\">Échec du workflow « {{ $json.workflow.name }} »</h2>\n  <table cellpadding=\"6\" style=\"border-collapse:collapse\">\n    <tr><td><b>Date</b></td><td>{{ $now.toFormat('dd/MM/yyyy HH:mm') }}</td></tr>\n    <tr><td><b>Nœud en échec</b></td><td>{{ $json.execution.lastNodeExecuted }}</td></tr>\n    <tr><td><b>Mode</b></td><td>{{ $json.execution.mode }}</td></tr>\n    <tr><td valign=\"top\"><b>Erreur</b></td>\n        <td><pre style=\"white-space:pre-wrap;margin:0;font-family:Consolas,monospace\">{{ ($json.execution.error?.message ?? 'Message absent').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}</pre></td></tr>\n  </table>\n  {{ /401|invalid_grant|unauthorized/i.test($json.execution.error?.message ?? '') ? '<p style=\"background:#fff3cd;padding:8px\"><b>Piste :</b> jeton Google expiré (mode Test, 7 jours). Reconnecter « Gmail perso » et « Sheets perso » dans Credentials.</p>' : '' }}\n  <p><a href=\"{{ $json.execution.url }}\">Ouvrir l'exécution dans n8n</a></p>\n</div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -144,
+        -32
+      ],
+      "id": "f446be45-f30c-413a-a3dd-5f32512ef18e",
+      "name": "Send a message",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail perso"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}

@@ -1,0 +1,789 @@
+{
+  "name": "Tri alertes emploi",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "36d47497-6798-45cf-818c-c05e8c00a74b",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "simple": false,
+        "filters": {
+          "q": "from:(jobalerts-noreply@linkedin.com OR donotreply@jobalert.indeed.com OR alerte@emails.hellowork.com) newer_than:7d -label:n8n-traite"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "e96bb456-0fcb-410d-8f65-59751ba41261",
+      "name": "Get many messages",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail perso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "ID_DE_TA_GOOGLE_SHEET",
+          "mode": "list",
+          "cachedResultName": "Offres à examiner",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/ID_DE_TA_GOOGLE_SHEET/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1630952142,
+          "mode": "list",
+          "cachedResultName": "Untitled",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/ID_DE_TA_GOOGLE_SHEET/edit#gid=1630952142"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date de réception": "={{ DateTime.fromISO($json.dateReception).setZone('Europe/Paris').toFormat('dd/LL/yyyy HH:mm') }}",
+            "Source": "={{ $json.source }}",
+            "Intitulé": "={{ $json.intitule }}",
+            "Entreprise": "={{ $json.entreprise }}",
+            "Lien": "={{ $json.lien }}",
+            "Ajoutée le": "={{ $now.setZone('Europe/Paris').toFormat('dd/LL/yyyy HH:mm') }}",
+            "Lieu": "={{ $json.lieu }}",
+            "Salaire": "={{ $json.salaire }}",
+            "Contrat": "={{ $json.contrat }}",
+            "Clé": "={{ $json.cle }}",
+            "Décision": "={{ $json.decision }}",
+            "Justification": "={{ $json.justification }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date de réception",
+              "displayName": "Date de réception",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Intitulé",
+              "displayName": "Intitulé",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Entreprise",
+              "displayName": "Entreprise",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Lieu",
+              "displayName": "Lieu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Lien",
+              "displayName": "Lien",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Décision",
+              "displayName": "Décision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Justification",
+              "displayName": "Justification",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Ajoutée le",
+              "displayName": "Ajoutée le",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Salaire",
+              "displayName": "Salaire",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Contrat",
+              "displayName": "Contrat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Clé",
+              "displayName": "Clé",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2336,
+        304
+      ],
+      "id": "a5cdfe37-3294-420c-9f29-828646131302",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Sheets perso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.from.value[0].address }}",
+                    "rightValue": "jobalerts-noreply@linkedin.com",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "afc05bb3-8391-4798-8161-4e581f6c63b4"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "LinkedIn"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "36253a9f-e22c-48c6-8b12-512c9051fe88",
+                    "leftValue": "={{ $json.from.value[0].address }}",
+                    "rightValue": "donotreply@jobalert.indeed.com",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Indeed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "68e5b272-ad43-46dc-9ff7-c022606855b5",
+                    "leftValue": "={{ $json.from.value[0].address }}",
+                    "rightValue": "alerte@emails.hellowork.com",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "HelloWork"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        592,
+        144
+      ],
+      "id": "60649aa0-9938-4536-b52d-0c6fb425f183",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parser LinkedIn v2 : part du lien de chaque offre et remonte les lignes\nconst offres = [];\nconst dejaVues = new Set(); // clés déjà rencontrées (dédoublonnage)\n\n// Lignes \"badges\" qui peuvent s'intercaler entre le lieu et le lien\nconst BADGES = [\n  /recrute activement/i,\n  /^postulez/i,\n  /ancien(ne)?s? (collègue|élève)/i,\n  /candidature simplifiée/i,\n  /relations?$/i,\n];\nconst estBadge = (ligne) => BADGES.some((re) => re.test(ligne));\n\nfor (const item of $input.all()) {\n  const mail = item.json;\n  const texte = (mail.text || '').replace(/\\r\\n/g, '\\n');\n\n  for (const bloc of texte.split(/\\n-{10,}\\n/)) {\n    // Lignes non vides du bloc, sans espaces autour\n    const lignes = bloc.split('\\n').map((l) => l.trim()).filter((l) => l);\n\n    // Ligne contenant le lien de l'offre\n    const iLien = lignes.findIndex((l) => /linkedin\\.com\\/comm\\/jobs\\/view\\/\\d+/.test(l));\n    if (iLien === -1) continue;\n    const idOffre = lignes[iLien].match(/jobs\\/view\\/(\\d+)/)[1];\n\n    // Remonte depuis le lien en sautant les badges\n    let i = iLien - 1;\n    while (i >= 0 && estBadge(lignes[i])) i--;\n\n    // Les 3 lignes au-dessus : intitulé, entreprise, lieu\n    const lieu = lignes[i] || '';\n    const entreprise = lignes[i - 1] || '';\n    const intitule = lignes[i - 2] || '';\n\n    // Dédoublonnage : on ne garde que la première occurrence\n    const cle = `linkedin-${idOffre}`;\n    if (dejaVues.has(cle)) continue;\n    dejaVues.add(cle);\n\n    // Garde-fou : signale les extractions suspectes\n    const suspect = !intitule || /votre alerte|offres d.emploi|http/i.test(intitule + entreprise + lieu);\n\n    offres.push({\n      json: {\n        source: 'LinkedIn',\n        intitule,\n        entreprise,\n        lieu,\n        lien: `https://www.linkedin.com/jobs/view/${idOffre}/`,\n        cle,\n        mailId: mail.id,\n        dateReception: mail.date,\n        aVerifier: suspect,\n      },\n    });\n  }\n}\n\nreturn offres;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        -64
+      ],
+      "id": "ff6effb5-8d46-439a-835a-ffcd7b479d1a",
+      "name": "Parser LinkedIn"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parser Indeed : chaque offre est un paragraphe qui se termine par son lien\nconst offres = [];\nconst dejaVues = new Set();\n\n// Transforme un texte en identifiant simple : \"Acteam IT\" -> \"acteam-it\"\nconst slug = (s) =>\n  s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');\n\nfor (const item of $input.all()) {\n  const mail = item.json;\n  const texte = (mail.text || '').replace(/\\r\\n/g, '\\n');\n\n  // Paragraphes = blocs séparés par au moins une ligne vide\n  for (const para of texte.split(/\\n\\s*\\n/)) {\n    const lignes = para.split('\\n').map((l) => l.trim()).filter((l) => l);\n    if (lignes.length < 3) continue;\n\n    // Une offre se termine par un lien Indeed de type rc/clk ou pagead/clk\n    const lienBrut = lignes[lignes.length - 1];\n    if (!/^https:\\/\\/\\w+\\.indeed\\.com\\/(rc|pagead)\\/clk/.test(lienBrut)) continue;\n\n    const intitule = lignes[0];\n\n    // \"Entreprise - Lieu\" : on coupe au DERNIER \" - \"\n    const ligne2 = lignes[1];\n    const coupe = ligne2.lastIndexOf(' - ');\n    const entreprise = coupe > -1 ? ligne2.slice(0, coupe) : ligne2;\n    const lieu = coupe > -1 ? ligne2.slice(coupe + 3) : '';\n\n    // Salaire : une ligne du type \"De 40 000 € à 50 000 € par an\"\n    const salaire = lignes.slice(2, -1).find((l) =>\n      /\\d[\\d\\s\\u202f\\u00a0]*€.*par (an|mois|semaine|jour|heure)/i.test(l)) || '';\n\n    // Lien propre et clé : via l'identifiant jk si présent\n    const jk = (lienBrut.match(/[?&]jk=([a-f0-9]+)/) || [])[1];\n    const lien = jk ? `https://fr.indeed.com/viewjob?jk=${jk}` : lienBrut;\n    const cle = jk ? `indeed-${jk}` : `indeed-${slug(intitule)}-${slug(entreprise)}`;\n\n    if (dejaVues.has(cle)) continue;\n    dejaVues.add(cle);\n\n    offres.push({\n      json: {\n        source: 'Indeed',\n        intitule,\n        entreprise,\n        lieu,\n        salaire,\n        lien,\n        cle,\n        mailId: mail.id,\n        dateReception: mail.date,\n        aVerifier: !lieu || /http|offres/i.test(intitule + entreprise),\n      },\n    });\n  }\n}\n\nreturn offres;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        96
+      ],
+      "id": "4dd1f7aa-69b6-4319-8277-2725786c2803",
+      "name": "Parser Indeed"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parser HelloWork : lit le HTML du mail et repère les offres grâce à leurs liens\nconst offres = [];\nconst dejaVues = new Set();\n\n// Décode les entités HTML courantes (&amp; &eacute; &#39; &#x27; ...)\nconst ENTITES = {\n  amp: '&', lt: '<', gt: '>', quot: '\"', apos: \"'\", nbsp: ' ',\n  rsquo: \"'\", lsquo: \"'\", euro: '€', eacute: 'é', egrave: 'è', ecirc: 'ê',\n  agrave: 'à', acirc: 'â', ccedil: 'ç', ocirc: 'ô', ucirc: 'û', ugrave: 'ù',\n  icirc: 'î', iuml: 'ï', oelig: 'œ', middot: '·',\n};\nconst decodeEntites = (s) =>\n  s.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e) => {\n    if (e[0] === '#') {\n      const code = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);\n      return String.fromCodePoint(code);\n    }\n    return ENTITES[e.toLowerCase()] ?? m;\n  });\n\n// Un lien HelloWork ressemble à https://emails.hellowork.com/clic/.../<base64>\n// Le dernier segment, décodé, contient la vraie adresse de l'offre.\nconst decodeLien = (url) => {\n  const segment = url.split('/').pop();\n  try {\n    return Buffer.from(segment, 'base64url').toString('utf8');\n  } catch (e) {\n    return '';\n  }\n};\n\nconst MARQUEUR = /⟦([^⟧]*)⟧/g; // repère les liens que l'on a laissés dans le texte\n\nfor (const item of $input.all()) {\n  const mail = item.json;\n  let html = mail.html || '';\n\n  // 1. Supprime ce qui n'est pas du contenu visible\n  html = html.replace(/<(style|script|head)[\\s\\S]*?<\\/\\1>/gi, '');\n  // 2. Remplace chaque lien par son texte suivi d'un marqueur ⟦adresse⟧\n  html = html.replace(/<a\\b[^>]*href=[\"']([^\"']*)[\"'][^>]*>([\\s\\S]*?)<\\/a>/gi,\n    (m, href, texte) => `${texte} ⟦${href}⟧`);\n  // 3. Les fins de blocs deviennent des retours à la ligne, les autres balises disparaissent\n  html = html.replace(/<(br|\\/p|\\/div|\\/td|\\/tr|\\/table|\\/h\\d|\\/li)\\b[^>]*>/gi, '\\n');\n  const texte = decodeEntites(html.replace(/<[^>]+>/g, ' '));\n\n  const lignes = texte.split('\\n')\n    .map((l) => l.replace(/\\s+/g, ' ').trim())\n    .filter((l) => l);\n\n  for (let i = 0; i < lignes.length; i++) {\n    // Cherche un lien \"titre d'offre\" sur cette ligne\n    const liens = [...lignes[i].matchAll(MARQUEUR)].map((m) => decodeLien(m[1]));\n    const cible = liens.find((l) => /\\/emplois\\/\\d+\\.html/.test(l) && /utm_content=[^&]*title/.test(l));\n    if (!cible) continue;\n\n    const idOffre = cible.match(/\\/emplois\\/(\\d+)\\.html/)[1];\n    let intitule = lignes[i].replace(MARQUEUR, '').trim();\n    if (!intitule && i > 0) intitule = lignes[i - 1].replace(MARQUEUR, '').trim();\n\n    // Lignes d'informations jusqu'au bouton \"Voir l'offre\"\n    const infos = [];\n    for (let j = i + 1; j < lignes.length && j <= i + 10; j++) {\n      if (/voir l.offre/i.test(lignes[j])) break;\n      const propre = lignes[j].replace(MARQUEUR, '').replace(/\\|/g, ' ').replace(/\\s+/g, ' ').trim();\n      if (!propre || /super recruteur/i.test(propre)) continue;\n      infos.push(propre);\n    }\n\n    const lieu = infos.find((l) => / - \\d{2,3}$/.test(l) || /\\(\\d{2,3}\\)$/.test(l)) || '';\n    const contrat = infos.find((l) => /^(CDI|CDD|Intérim|Stage|Alternance|Freelance|Indépendant)/i.test(l)) || '';\n    const salaire = infos.find((l) => l.includes('€')) || '';\n    const entreprise = infos.find((l) => l !== lieu && l !== contrat && l !== salaire) || '';\n\n    const cle = `hellowork-${idOffre}`;\n    if (dejaVues.has(cle)) continue;\n    dejaVues.add(cle);\n\n    offres.push({\n      json: {\n        source: 'HelloWork',\n        intitule,\n        entreprise,\n        lieu,\n        contrat,\n        salaire,\n        liste: /utm_campaign=jobalert_connexes/.test(cible) ? 'suggestion' : 'alerte',\n        lien: `https://www.hellowork.com/fr-fr/emplois/${idOffre}.html`,\n        cle,\n        mailId: mail.id,\n        dateReception: mail.date,\n        aVerifier: !intitule || !entreprise || !lieu,\n      },\n    });\n  }\n}\n\nreturn offres;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        240
+      ],
+      "id": "4e0834a0-5d05-45b5-a5b9-fe88c0a232f2",
+      "name": "Parser HelloWork"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1088,
+        160
+      ],
+      "id": "afb3a22e-c5ce-4ffc-a66e-299fe115dfb7",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pré-filtre par règles : écarte d'office ce qui est certain, laisse le reste au LLM\n// Critères : Nord (59) + Hainaut belge (+ Courtrai), télétravail accepté,\n// pas de stage / alternance / bénévolat. La séniorité est laissée au LLM.\n\n// Met en minuscules et retire les accents : \"Marcq-en-Barœul\" -> \"marcq-en-baroeul\"\nconst norm = (s) => (s || '').toLowerCase().replace(/œ/g, 'oe')\n  .normalize('NFD').replace(/[̀-ͯ]/g, '').trim();\n\n// ---------- Contrat ----------\nconst CONTRATS_EXCLUS = [\n  { re: /\\bstag(e|es|iaire|iaires)\\b/, raison: 'stage' },\n  { re: /\\binternship\\b|\\bintern\\b/, raison: 'stage (internship)' },\n  { re: /\\balternan(ce|t|te|ts|tes)\\b/, raison: 'alternance' },\n  { re: /\\bapprenti(e|s|es)?\\b|contrat d.apprentissage/, raison: 'apprentissage' },\n  // \"apprentissage\" seul = alternance, SAUF \"apprentissage machine/automatique/profond\" (= machine learning)\n  { re: /\\bapprentissage\\b(?!\\s+(machine|automatique|profond|par renforcement))/, raison: 'apprentissage' },\n  { re: /\\bbenevol(e|at)\\b/, raison: 'bénévolat' },\n  { re: /\\bjobs? (d.)?ete\\b/, raison: \"job d'été\" },\n];\n\n// ---------- Lieu ----------\n// Villes acceptées quand le lieu n'a pas de numéro de département (fréquent sur LinkedIn)\nconst VILLES_ZONE = new Set([\n  'lille', 'lille et peripherie', 'roubaix', 'tourcoing', \"villeneuve-d'ascq\", 'croix',\n  'marcq-en-baroeul', 'mons-en-baroeul', 'lambersart', 'la madeleine', 'wasquehal', 'lomme',\n  'loos', 'hem', 'lesquin', 'seclin', 'ennevelin', 'armentieres', 'wattrelos', 'ronchin',\n  'faches-thumesnil', 'valenciennes', 'saint-saulve', 'anzin', 'marly', 'onnaing', 'famars',\n  'aulnoy-lez-valenciennes', 'denain', 'douai', 'cambrai', 'maubeuge', 'dunkerque',\n  // Belgique proche (Hainaut + Courtrai)\n  'mons', 'tournai', 'mouscron', 'charleroi', 'la louviere', 'ath', 'courtrai', 'kortrijk',\n  'hainaut', 'province de hainaut',\n]);\n// Villes ou régions clairement hors zone\nconst VILLES_HORS_ZONE = new Set([\n  'paris', 'ville de paris', 'ile-de-france', 'lyon', 'nantes', 'toulouse', 'marseille',\n  'bordeaux', 'rennes', 'strasbourg', 'montpellier', 'nice', 'grenoble', 'metz', 'nancy',\n  'valbonne', 'sophia antipolis', 'rouen', 'amiens', 'reims', 'tours', 'orleans', 'brest',\n  'bruxelles', 'brussels', 'anvers', 'gand', 'liege', 'namur', 'luxembourg',\n  'velizy-villacoublay', 'levallois-perret', 'palaiseau', 'bruz', 'tigery', 'nanterre',\n  // Pôles d'emploi d'Île-de-France souvent cités sans département sur LinkedIn\n  'la defense', 'paris la defense', 'courbevoie', 'puteaux', 'boulogne-billancourt',\n  'issy-les-moulineaux', 'saint-denis', 'neuilly-sur-seine', 'rueil-malmaison', 'montrouge',\n  'massy', 'saclay', 'guyancourt', 'saint-ouen', 'saint-ouen-sur-seine', 'clichy', 'meudon',\n  'suresnes', 'malakoff', 'vincennes', 'montreuil', 'ivry-sur-seine', 'cergy', 'versailles',\n  'saint-quentin-en-yvelines', 'marne-la-vallee', 'noisy-le-grand', 'creteil', 'evry',\n]);\n\nfunction evaluerLieu(lieuBrut) {\n  const lieu = norm(lieuBrut);\n  if (!lieu) return { zone: 'inconnu', detail: 'lieu absent' };\n  if (/teletravail|remote|a distance|full remote/.test(lieu)) return { zone: 'zone', detail: 'télétravail' };\n\n  // 1. Numéro de département : \"Lille - 59\", \"Roubaix (59)\"\n  const dep = (lieu.match(/\\((\\d{2,3})\\)|\\s-\\s(\\d{2,3})$/) || []).slice(1).find(Boolean);\n  if (dep) return dep === '59'\n    ? { zone: 'zone', detail: `département ${dep}` }\n    : { zone: 'hors_zone', detail: `département ${dep}` };\n\n  // 2. Pays étrangers hors Belgique\n  if (/,\\s*(qc|on)\\b|canada|suisse|switzerland|usa|united states|royaume-uni|espagne|allemagne/.test(lieu))\n    return { zone: 'hors_zone', detail: 'étranger' };\n\n  // 3. Nom de ville : on compare la ville entière, pas un morceau\n  //    (\"mons\" ne doit pas reconnaître \"mons-en-baroeul\" par erreur)\n  const ville = lieu.split(/,|\\(| - /)[0].trim();\n  if (VILLES_ZONE.has(ville)) return { zone: 'zone', detail: ville };\n  if (VILLES_HORS_ZONE.has(ville)) return { zone: 'hors_zone', detail: ville };\n\n  // 4. Inconnu : le LLM tranchera (il connaît la géographie)\n  return { zone: 'inconnu', detail: ville };\n}\n\n// ---------- Application ----------\nreturn $input.all().map((item) => {\n  const o = item.json;\n  const texteContrat = norm(`${o.intitule} ${o.contrat || ''}`);\n\n  const contratExclu = CONTRATS_EXCLUS.find((c) => c.re.test(texteContrat));\n  const lieu = evaluerLieu(o.lieu);\n\n  let filtre = 'a_juger';\n  let raisonFiltre = '';\n  if (contratExclu) {\n    filtre = 'ecarte';\n    raisonFiltre = `Contrat : ${contratExclu.raison}`;\n  } else if (lieu.zone === 'hors_zone') {\n    filtre = 'ecarte';\n    raisonFiltre = `Hors zone : ${lieu.detail}`;\n  }\n\n  return { json: { ...o, zone: lieu.zone, filtre, raisonFiltre } };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        160
+      ],
+      "id": "5e3a013f-9e07-4f51-9477-e7c67a578f21",
+      "name": "Pré-filtre"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "0fcae334-c3b6-416a-939b-1ea8903b8a1a",
+              "leftValue": "={{ $json.filtre }}",
+              "rightValue": "a_juger",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1536,
+        160
+      ],
+      "id": "afd48460-b5a1-4244-b5e7-97b9fd41b897",
+      "name": "À juger ?"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Préparer le prompt : construit la requête envoyée à Ollama pour chaque offre\n// Règle de performance : les consignes (fixes) d'abord, l'offre (variable) à la fin.\n// Ollama garde en cache le début identique d'un appel à l'autre.\n\nconst CONSIGNES = `Tu tries des offres d'emploi pour un candidat. Réponds uniquement en JSON.\n\nProfil du candidat :\n- Ingénieur diplômé en 2026 (INSA Hauts-de-France, audiovisuel et multimédia), premier emploi.\n- Recherche un CDI ou CDD d'ingénieur ou de développeur : développement logiciel (Python surtout), IA / machine learning / LLM, data (data engineering, data science), traitement du signal, systèmes audiovisuels.\n- Expérience : débutant. Accepte les postes demandant jusqu'à 3 ans d'expérience.\n- Zone : département du Nord (59), Hainaut belge (Mons, Tournai, Mouscron, Charleroi) et Courtrai, ou télétravail complet.\n- Quand le lieu est marqué \"zone vérifiée\", il est dans la zone : n'écarte jamais une offre pour son lieu dans ce cas.\n\nDécision :\n- \"a_regarder\" si le poste est technique, dans ses domaines, compatible avec un débutant et dans la zone.\n- \"a_ecarter\" si : poste non technique (vente, restauration, logistique, commerce…), domaine sans rapport, plus de 3 ans d'expérience clairement exigés (Senior, Lead, Expert, Manager, sauf mention junior), ou lieu hors zone.\n- Tout poste de développeur, d'ingénieur logiciel, data ou IA est un poste technique.\n- En cas de doute, choisis \"a_regarder\".\n\nJustification : une seule phrase de 15 mots maximum, en français.`;\n\n// Format de réponse imposé : Ollama contraint le modèle à respecter ce schéma JSON\nconst FORMAT = {\n  type: 'object',\n  properties: {\n    decision: { type: 'string', enum: ['a_regarder', 'a_ecarter'] },\n    justification: { type: 'string' },\n  },\n  required: ['decision', 'justification'],\n};\n\nreturn $input.all().map((item) => {\n  const o = item.json;\n  const description = [\n    `Intitulé : ${o.intitule}`,\n    `Entreprise : ${o.entreprise || 'non précisée'}`,\n    // Le pré-filtre a déjà vérifié le lieu : on le dit au modèle pour qu'il ne le rejuge pas\n    `Lieu : ${o.lieu || 'non précisé'} (${o.zone === 'zone' ? 'zone vérifiée' : 'zone à vérifier'})`,\n    o.contrat ? `Contrat : ${o.contrat}` : '',\n    o.salaire ? `Salaire : ${o.salaire}` : '',\n  ].filter(Boolean).join('\\n');\n\n  return {\n    json: {\n      offre: o, // on garde l'offre complète pour la suite\n      requete: {\n        model: 'gemma3:4b',\n        stream: false,          // réponse complète en une fois\n        keep_alive: '10m',      // garde le modèle en mémoire 10 min entre les appels\n        format: FORMAT,\n        options: { temperature: 0 }, // réponses déterministes\n        messages: [\n          { role: 'system', content: CONSIGNES },\n          { role: 'user', content: description },\n        ],\n      },\n    },\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        -32
+      ],
+      "id": "e58291e5-7c53-43cd-bc13-e7518889dcc6",
+      "name": "Préparer le prompt"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11434/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.requete) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 0
+            }
+          },
+          "timeout": 3600000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2624,
+        -32
+      ],
+      "id": "fc1fe3f3-0ff6-4491-885b-0693fe2ecb0e",
+      "name": "Ollama"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Lire la réponse : récupère la décision du LLM et la rattache à l'offre\n// Mode \"Run Once for Each Item\" : ce code s'exécute une fois par réponse d'Ollama.\n\n// L'offre d'origine, retrouvée grâce au lien entre items (paired item)\nconst offre = $('Préparer le prompt').item.json.offre;\n\nlet decision = 'a_regarder';\nlet justification = '';\n\ntry {\n  // La réponse du modèle est une chaîne JSON dans message.content\n  const reponse = JSON.parse($json.message.content);\n  if (['a_regarder', 'a_ecarter'].includes(reponse.decision)) {\n    decision = reponse.decision;\n    justification = String(reponse.justification || '').trim();\n  } else {\n    justification = `Réponse LLM inattendue : ${$json.message.content}`;\n  }\n} catch (e) {\n  // JSON invalide : on garde l'offre (en cas de doute, on regarde) et on le signale\n  justification = `Réponse LLM illisible : ${String($json.message?.content).slice(0, 100)}`;\n}\n\nreturn {\n  json: {\n    ...offre,\n    decision,\n    justification,\n    dureeLLM: Math.round(($json.total_duration || 0) / 1e9), // en secondes\n  },\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2848,
+        -32
+      ],
+      "id": "b61efa61-5b45-41ca-ba40-eaeaeb959039",
+      "name": "Lire la réponse"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "28053c72-11fa-497a-ae2e-c23c854fb7a9",
+              "leftValue": "={{ $json.decision }}",
+              "rightValue": "a_regarder",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3072,
+        -32
+      ],
+      "id": "5f582236-decd-4808-8c78-50fc1299d0d9",
+      "name": "À regarder ?"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": [
+          "ID_DU_LIBELLE_n8n-traite"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        416,
+        624
+      ],
+      "id": "f14bfb5a-f9b1-4421-b28a-6d4d4c65f109",
+      "name": "Marquer comme traité",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail perso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "ID_DE_TA_GOOGLE_SHEET",
+          "mode": "list",
+          "cachedResultName": "Offres à examiner",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/ID_DE_TA_GOOGLE_SHEET/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1630952142,
+          "mode": "list",
+          "cachedResultName": "Untitled",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/ID_DE_TA_GOOGLE_SHEET/edit#gid=1630952142"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1728,
+        -32
+      ],
+      "id": "c6a6cb37-3cac-47e8-953e-403013c121fe",
+      "name": "Clés existantes",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Sheets perso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Retirer les doublons : écarte les offres dont la clé est déjà dans la feuille\nconst clesConnues = new Set(\n  $input.all().map((l) => l.json['Clé']).filter(Boolean)\n);\n\n// Les offres viennent de la sortie \"true\" du nœud « À juger ? »\nreturn $('À juger ?').all().filter((o) => !clesConnues.has(o.json.cle));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1952,
+        -32
+      ],
+      "id": "73d6d8a1-8566-4131-97d7-ce31c0bf9d8a",
+      "name": "Retirer les doublons"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9-21/3 * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        16,
+        -208
+      ],
+      "id": "b107d07e-da97-4be4-b2ed-2660605f5d6d",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get many messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many messages": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Marquer comme traité",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Parser LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parser Indeed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parser HelloWork",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser HelloWork": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Parser LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser Indeed": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Pré-filtre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pré-filtre": {
+      "main": [
+        [
+          {
+            "node": "À juger ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "À juger ?": {
+      "main": [
+        [
+          {
+            "node": "Clés existantes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer le prompt": {
+      "main": [
+        [
+          {
+            "node": "Ollama",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama": {
+      "main": [
+        [
+          {
+            "node": "Lire la réponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire la réponse": {
+      "main": [
+        [
+          {
+            "node": "À regarder ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "À regarder ?": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clés existantes": {
+      "main": [
+        [
+          {
+            "node": "Retirer les doublons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retirer les doublons": {
+      "main": [
+        [
+          {
+            "node": "Préparer le prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get many messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}
