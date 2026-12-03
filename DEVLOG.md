@@ -295,7 +295,42 @@ Le workflow ne tourne que si le PC est allumé avec Docker et Ollama lancés. Un
 **Reste à faire :**
 - [x] Tester la v1.1.1 (correction de « Préparer le prompt ») puis la publier
 - [x] Remettre `newer_than:7d` après le rattrapage (rattrapage terminé le 2 décembre : à publier en v1.1.2)
-- [ ] E-mail d'alerte au format HTML (retours à la ligne)
+- [x] E-mail d'alerte au format HTML (retours à la ligne) : fait le 3 décembre, voir ci-dessous
 - [ ] Facultatif : onglet « Écartées » pour auditer le LLM et dédoublonner aussi les offres écartées
 
 **Temps passé :** environ 4 h
+
+---
+
+## Session 5 bis — E-mail d'alerte en HTML (2026-12-03)
+
+**Objectif :** rendre l'e-mail du workflow « Alerte erreurs » lisible. En mode texte, les champs arrivaient collés sur une seule ligne.
+
+### Ce qui a été fait
+- [x] Nœud Gmail passé en `Email Type : HTML`, corps mis en page (titre, tableau, lien vers l'exécution)
+- [x] Message d'erreur échappé (`&`, `<`, `>`) et affiché dans un `<pre>` qui conserve les retours à la ligne
+- [x] Encadré « Piste » affiché seulement si l'erreur ressemble à une expiration du jeton Google (`401`, `invalid_grant`, `unauthorized`)
+- [x] Mention « sent automatically with n8n » retirée (`Append n8n Attribution` désactivé)
+- [x] Testé avec les données d'exemple de l'Error Trigger, puis avec une fausse erreur épinglée ; données désépinglées, workflow publié
+
+### Problèmes rencontrés / solutions
+| Problème | Cause | Solution |
+| :- | :- | :- |
+| Le mail affichait le code HTML brut | `Email Type` encore sur `Text` : Gmail montre les balises au lieu de les interpréter | Passer `Email Type` sur `HTML` |
+| Les données d'exemple ne testaient pas les cas difficiles | « Example Error Message » ne contient ni `<`, ni retour à la ligne, ni 401 | Épingler une fausse erreur qui contient les trois cas d'un coup |
+
+### Ce que j'ai compris
+
+**Échapper ce qu'on insère dans du HTML**
+Un texte venu de l'extérieur (ici le message d'erreur) est inséré tel quel dans la page. Un `<` y serait lu comme le début d'une balise : c'est fréquent avec `Unexpected token '<'`, quand une API renvoie une page HTML au lieu de JSON. On remplace `&` en premier, sinon on abîmerait les `&lt;` produits ensuite. C'est le même principe que l'injection SQL ou XSS : les données ne doivent jamais être prises pour du code.
+
+**Une alerte ne doit pas pouvoir planter**
+`?.` et `??` donnent une valeur par défaut si l'erreur n'a pas de message. Une alerte qui plante elle-même ne prévient jamais personne.
+
+**Tester avec des données choisies**
+Les données d'exemple montrent que « ça marche », pas que les cas limites sont gérés. Un jeu de test conçu pour contenir les cas difficiles (caractères spéciaux, multiligne, motif 401) vérifie tout en une seule exécution.
+
+**Mise en forme des e-mails**
+Les clients mail ignorent souvent les blocs `<style>` : on met les styles directement sur les balises (`style="..."`).
+
+**Temps passé :** environ 30 min
