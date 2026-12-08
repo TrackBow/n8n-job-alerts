@@ -1,0 +1,42 @@
+# Intégration continue : à chaque push ou pull request, GitHub lance ces vérifications
+# sur une machine Linux neuve. Si une étape échoue (code de sortie différent de 0), le commit passe en rouge.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verifications:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. Récupère le code du dépôt (fetch-depth: 0 = tout l'historique, utile à gitleaks)
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # 2. Installe Node.js 22, la même version majeure qu'en local
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # 3. Le docker-compose est-il valide ? (.env.example sert de .env factice)
+      - name: Vérifier docker-compose.yml
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+
+      # 4. Les workflows exportés sont-ils du JSON valide, sans données personnelles ni pinData ?
+      - name: Vérifier les workflows exportés
+        run: node scripts/nettoyer-export.mjs --verifier
+
+      # 5. Tests unitaires des parseurs et du pré-filtre + cohérence workflow/dépôt
+      - name: Tests
+        run: node --test
+
+      # 6. Recherche de secrets (clés, jetons...) dans tout l'historique Git
+      - name: Recherche de secrets (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
