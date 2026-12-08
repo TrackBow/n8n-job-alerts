@@ -1,5 +1,7 @@
 # n8n-job-alerts
 
+[![CI](https://github.com/TrackBow/n8n-job-alerts/actions/workflows/ci.yml/badge.svg)](https://github.com/TrackBow/n8n-job-alerts/actions/workflows/ci.yml)
+
 Tri automatique de mes alertes emploi Gmail (LinkedIn, Indeed, HelloWork) : extraction des offres, pré-filtre par règles, classement par un **LLM local**, puis export dans une **Google Sheet**. Le tout avec **n8n** auto-hébergé dans **Docker**, 100 % gratuit.
 
 ![Workflow n8n](docs/captures/workflow.png)
@@ -37,7 +39,7 @@ Manuel ────────┘                   │          ├─ Indeed 
 ```
 
 - **Parseurs** : un par source, chacun traduit le format de son mail vers un format d'offre commun. Ajouter une source = une branche de Switch + un parseur.
-- **Pré-filtre** : règles déterministes (contrat, lieu). Il n'écarte que ce qui est certain et laisse les cas douteux au LLM.
+- **Pré-filtre** : règles déterministes (contrat, technos de niche, lieu). Il n'écarte que ce qui est certain et laisse les cas douteux au LLM.
 - **Dédoublonnage** : les clés des offres déjà présentes dans la Sheet sont relues avant l'appel au LLM, pour ne jamais classer deux fois la même offre.
 - **LLM** : `gemma3:4b` via l'API HTTP d'Ollama, sortie JSON imposée par un schéma, température 0.
 - **Mails traités** : le libellé Gmail `n8n-traite` est ajouté une fois le traitement terminé, et ces mails sont exclus des recherches suivantes.
@@ -50,7 +52,16 @@ Manuel ────────┘                   │          ├─ Indeed 
 - **Dédoublonnage avant le LLM, pas après** : même logique, le modèle n'est jamais appelé sur une offre déjà connue.
 - **Température 0 + schéma JSON** : des réponses reproductibles et toujours lisibles par le nœud suivant, sans parsing fragile.
 - **Image n8n figée (2.46.6)** : une mise à jour de n8n ne casse pas le workflow sans prévenir.
-- **Code des nœuds versionné** : le JavaScript des parseurs et des règles est aussi dans `parsers/` et `regles/`, pour être relu et suivi dans Git plutôt que caché dans l'interface n8n.
+- **Code des nœuds versionné et testé** : chaque fichier de `parsers/` et `regles/` contient une fonction « pure » (testable avec Node.js) et deux adaptateurs : le même fichier est collé tel quel dans le nœud Code de n8n et importé par les tests. Un test vérifie que le code du workflow exporté est identique aux fichiers du dépôt.
+
+## Tests et intégration continue
+
+```bash
+node --test
+```
+
+- **28 tests** (`node --test`, sans dépendance) : les 3 parseurs sur des mails d'exemple construits à la main (aucune donnée personnelle ni lien de suivi), le pré-filtre (contrat, technos de niche, zone) et la cohérence entre le workflow exporté et le code du dépôt.
+- **GitHub Actions** (`.github/workflows/ci.yml`), à chaque push : validation du `docker-compose.yml`, vérification des workflows exportés (JSON valide, pas de données épinglées, d'identifiants ni de données personnelles), tests, recherche de secrets dans tout l'historique avec gitleaks.
 
 ## Stack
 
@@ -67,7 +78,9 @@ docker-compose.yml   # service n8n
 parsers/             # extraction des offres : linkedin.js, indeed.js, hellowork.js
 regles/              # pré-filtre et appel au LLM : prefiltre.js, preparer-prompt.js, lire-reponse.js
 workflows/           # export des workflows n8n (tri des alertes, alerte d'erreur)
-scripts/             # nettoyer-export.mjs : nettoyage des exports de workflows avant commit
+scripts/             # nettoyer-export.mjs : nettoyage des exports de workflows avant commit (--verifier pour la CI)
+tests/               # tests node --test et mails d'exemple (fixtures)
+.github/workflows/   # CI GitHub Actions
 docs/captures/       # captures d'écran
 DEVLOG.md            # journal de bord, session par session
 ```
@@ -102,6 +115,8 @@ n8n est ensuite accessible sur http://localhost:5678 (uniquement depuis la machi
 
 Dans n8n : *Workflows → Import from file* → choisir les fichiers de `workflows/`.
 
+Les exports sont anonymisés : remplacer `ID_DE_TA_GOOGLE_SHEET`, `ID_DU_LIBELLE_n8n-traite` et `ton.adresse@gmail.com`, sélectionner ses propres credentials, puis choisir « Alerte erreurs » comme *Error Workflow* dans les paramètres du workflow principal.
+
 ## Avancement
 
 Projet développé en sessions courtes, détail dans [DEVLOG.md](DEVLOG.md).
@@ -111,14 +126,18 @@ Projet développé en sessions courtes, détail dans [DEVLOG.md](DEVLOG.md).
 - [x] Session 3 : extraction des offres (3 parseurs, une ligne par offre)
 - [x] Session 4 : classement par règles puis LLM local
 - [x] Session 5 : dédoublonnage, planification, libellé Gmail, alerte d'erreur par e-mail
-- [x] Export des workflows
-- [ ] Optimisation du temps de réponse du LLM (requêtes traitées une par une)
+- [x] Session 6 : export des workflows, tests (`node --test`), CI GitHub Actions
+- [ ] Zone géographique : liste officielle des communes du Nord au lieu de listes de villes
+- [ ] Lecture de la page de l'offre (niveau d'expérience, stages non signalés dans l'intitulé)
 - [ ] Mesure de la précision du LLM sur un jeu d'offres étiquetées à la main
-- [ ] CI
 
 ## Limites connues
 
 - Configuration pensée pour Windows (Ollama hors conteneur, Docker Desktop + WSL 2).
 - Les parseurs dépendent du format HTML des mails : un changement chez LinkedIn, Indeed ou HelloWork peut les casser.
 - Les alertes d'expéditeurs inconnus sont ignorées (branche Fallback).
-- La précision du pré-filtre et du LLM n'a pas encore été mesurée formellement.
+- La précision du pré-filtre et du LLM n'a pas encore été mesurée formellement : les offres écartées ne sont pas conservées, les faux négatifs sont donc inconnus.
+- Seuls l'intitulé, l'entreprise et le lieu sont lus : un stage ou une exigence de 5 ans mentionnés uniquement dans la description passent le filtre.
+- Une ville absente des listes est laissée au LLM, qui la garde souvent (offres à Rennes ou Toulouse retenues).
+- Fonctionne uniquement quand le PC est allumé (Docker et Ollama lancés) ; une exécution manquée est rattrapée à la suivante.
+- Application Google en mode Test : les autorisations OAuth expirent tous les 7 jours et doivent être reconnectées.
