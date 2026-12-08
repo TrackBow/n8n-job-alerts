@@ -1,6 +1,7 @@
-// Pré-filtre par règles : écarte d'office ce qui est certain, laisse le reste au LLM
+// Pré-filtre par règles v2 : écarte d'office ce qui est certain, laisse le reste au LLM
 // Critères : Nord (59) + Hainaut belge (+ Courtrai), télétravail accepté,
-// pas de stage / alternance / bénévolat. La séniorité est laissée au LLM.
+// pas de stage / alternance / bénévolat, pas de technos de niche. La séniorité n'est pas filtrée.
+// Même principe que les parseurs : une fonction pure + deux adaptateurs (n8n / tests).
 
 // Met en minuscules et retire les accents : "Marcq-en-Barœul" -> "marcq-en-baroeul"
 const norm = (s) => (s || '').toLowerCase().replace(/œ/g, 'oe')
@@ -16,6 +17,15 @@ const CONTRATS_EXCLUS = [
   { re: /\bapprentissage\b(?!\s+(machine|automatique|profond|par renforcement))/, raison: 'apprentissage' },
   { re: /\bbenevol(e|at)\b/, raison: 'bénévolat' },
   { re: /\bjobs? (d.)?ete\b/, raison: "job d'été" },
+];
+
+// ---------- Technos de niche (décision du 01/12 : à écarter, le reste du langage est libre) ----------
+const TECHNOS_NICHE = [
+  { re: /\bsage\s*(x3|100|1000)\b/, raison: 'Sage' },
+  { re: /\bsap\b|\babap\b/, raison: 'SAP' },
+  { re: /\bas\s?\/?400\b|\bibm\s?i\b|\brpg\b/, raison: 'AS400 / IBM i' },
+  { re: /\bcobol\b|\bmainframe\b|\bgrands? systemes?\b/, raison: 'COBOL / mainframe' },
+  { re: /\bwindev\b|\bwebdev\b/, raison: 'WinDev' },
 ];
 
 // ---------- Lieu ----------
@@ -71,22 +81,35 @@ function evaluerLieu(lieuBrut) {
 }
 
 // ---------- Application ----------
-return $input.all().map((item) => {
-  const o = item.json;
-  const texteContrat = norm(`${o.intitule} ${o.contrat || ''}`);
+// offres -> mêmes offres + { zone, filtre: 'ecarte' | 'a_juger', raisonFiltre }
+function appliquerPrefiltre(offres) {
+  return offres.map((o) => {
+    const texteContrat = norm(`${o.intitule} ${o.contrat || ''}`);
+    const intitule = norm(o.intitule);
 
-  const contratExclu = CONTRATS_EXCLUS.find((c) => c.re.test(texteContrat));
-  const lieu = evaluerLieu(o.lieu);
+    const contratExclu = CONTRATS_EXCLUS.find((c) => c.re.test(texteContrat));
+    const niche = TECHNOS_NICHE.find((t) => t.re.test(intitule));
+    const lieu = evaluerLieu(o.lieu);
 
-  let filtre = 'a_juger';
-  let raisonFiltre = '';
-  if (contratExclu) {
-    filtre = 'ecarte';
-    raisonFiltre = `Contrat : ${contratExclu.raison}`;
-  } else if (lieu.zone === 'hors_zone') {
-    filtre = 'ecarte';
-    raisonFiltre = `Hors zone : ${lieu.detail}`;
-  }
+    let filtre = 'a_juger';
+    let raisonFiltre = '';
+    if (contratExclu) {
+      filtre = 'ecarte';
+      raisonFiltre = `Contrat : ${contratExclu.raison}`;
+    } else if (niche) {
+      filtre = 'ecarte';
+      raisonFiltre = `Techno de niche : ${niche.raison}`;
+    } else if (lieu.zone === 'hors_zone') {
+      filtre = 'ecarte';
+      raisonFiltre = `Hors zone : ${lieu.detail}`;
+    }
 
-  return { json: { ...o, zone: lieu.zone, filtre, raisonFiltre } };
-});
+    return { ...o, zone: lieu.zone, filtre, raisonFiltre };
+  });
+}
+
+// ---------- Adaptateurs ----------
+if (typeof module !== 'undefined') module.exports = { appliquerPrefiltre, evaluerLieu, norm };
+if (typeof $input !== 'undefined') {
+  return appliquerPrefiltre($input.all().map((item) => item.json)).map((json) => ({ json }));
+}

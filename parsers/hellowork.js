@@ -1,6 +1,5 @@
-// Parser HelloWork : lit le HTML du mail et repère les offres grâce à leurs liens
-const offres = [];
-const dejaVues = new Set();
+// Parser HelloWork v2 : lit le HTML du mail et repère les offres grâce à leurs liens.
+// Même principe que parsers/linkedin.js : une fonction pure + deux adaptateurs (n8n / tests).
 
 // Décode les entités HTML courantes (&amp; &eacute; &#39; &#x27; ...)
 const ENTITES = {
@@ -31,53 +30,56 @@ const decodeLien = (url) => {
 
 const MARQUEUR = /⟦([^⟧]*)⟧/g; // repère les liens que l'on a laissés dans le texte
 
-for (const item of $input.all()) {
-  const mail = item.json;
-  let html = mail.html || '';
+// mails : [{ id, date, html }]  ->  offres : [{ source, intitule, ... }]
+function extraireOffresHellowork(mails) {
+  const offres = [];
+  const dejaVues = new Set();
 
-  // 1. Supprime ce qui n'est pas du contenu visible
-  html = html.replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, '');
-  // 2. Remplace chaque lien par son texte suivi d'un marqueur ⟦adresse⟧
-  html = html.replace(/<a\b[^>]*href=["']([^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi,
-    (m, href, texte) => `${texte} ⟦${href}⟧`);
-  // 3. Les fins de blocs deviennent des retours à la ligne, les autres balises disparaissent
-  html = html.replace(/<(br|\/p|\/div|\/td|\/tr|\/table|\/h\d|\/li)\b[^>]*>/gi, '\n');
-  const texte = decodeEntites(html.replace(/<[^>]+>/g, ' '));
+  for (const mail of mails) {
+    let html = mail.html || '';
 
-  const lignes = texte.split('\n')
-    .map((l) => l.replace(/\s+/g, ' ').trim())
-    .filter((l) => l);
+    // 1. Supprime ce qui n'est pas du contenu visible
+    html = html.replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, '');
+    // 2. Remplace chaque lien par son texte suivi d'un marqueur ⟦adresse⟧
+    html = html.replace(/<a\b[^>]*href=["']([^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi,
+      (m, href, texte) => `${texte} ⟦${href}⟧`);
+    // 3. Les fins de blocs deviennent des retours à la ligne, les autres balises disparaissent
+    html = html.replace(/<(br|\/p|\/div|\/td|\/tr|\/table|\/h\d|\/li)\b[^>]*>/gi, '\n');
+    const texte = decodeEntites(html.replace(/<[^>]+>/g, ' '));
 
-  for (let i = 0; i < lignes.length; i++) {
-    // Cherche un lien "titre d'offre" sur cette ligne
-    const liens = [...lignes[i].matchAll(MARQUEUR)].map((m) => decodeLien(m[1]));
-    const cible = liens.find((l) => /\/emplois\/\d+\.html/.test(l) && /utm_content=[^&]*title/.test(l));
-    if (!cible) continue;
+    const lignes = texte.split('\n')
+      .map((l) => l.replace(/\s+/g, ' ').trim())
+      .filter((l) => l);
 
-    const idOffre = cible.match(/\/emplois\/(\d+)\.html/)[1];
-    let intitule = lignes[i].replace(MARQUEUR, '').trim();
-    if (!intitule && i > 0) intitule = lignes[i - 1].replace(MARQUEUR, '').trim();
+    for (let i = 0; i < lignes.length; i++) {
+      // Cherche un lien "titre d'offre" sur cette ligne
+      const liens = [...lignes[i].matchAll(MARQUEUR)].map((m) => decodeLien(m[1]));
+      const cible = liens.find((l) => /\/emplois\/\d+\.html/.test(l) && /utm_content=[^&]*title/.test(l));
+      if (!cible) continue;
 
-    // Lignes d'informations jusqu'au bouton "Voir l'offre"
-    const infos = [];
-    for (let j = i + 1; j < lignes.length && j <= i + 10; j++) {
-      if (/voir l.offre/i.test(lignes[j])) break;
-      const propre = lignes[j].replace(MARQUEUR, '').replace(/\|/g, ' ').replace(/\s+/g, ' ').trim();
-      if (!propre || /super recruteur/i.test(propre)) continue;
-      infos.push(propre);
-    }
+      const idOffre = cible.match(/\/emplois\/(\d+)\.html/)[1];
+      let intitule = lignes[i].replace(MARQUEUR, '').trim();
+      if (!intitule && i > 0) intitule = lignes[i - 1].replace(MARQUEUR, '').trim();
 
-    const lieu = infos.find((l) => / - \d{2,3}$/.test(l) || /\(\d{2,3}\)$/.test(l)) || '';
-    const contrat = infos.find((l) => /^(CDI|CDD|Intérim|Stage|Alternance|Freelance|Indépendant)/i.test(l)) || '';
-    const salaire = infos.find((l) => l.includes('€')) || '';
-    const entreprise = infos.find((l) => l !== lieu && l !== contrat && l !== salaire) || '';
+      // Lignes d'informations jusqu'au bouton "Voir l'offre"
+      const infos = [];
+      for (let j = i + 1; j < lignes.length && j <= i + 10; j++) {
+        if (/voir l.offre/i.test(lignes[j])) break;
+        const propre = lignes[j].replace(MARQUEUR, '').replace(/\|/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!propre || /super recruteur/i.test(propre)) continue;
+        infos.push(propre);
+      }
 
-    const cle = `hellowork-${idOffre}`;
-    if (dejaVues.has(cle)) continue;
-    dejaVues.add(cle);
+      const lieu = infos.find((l) => / - \d{2,3}$/.test(l) || /\(\d{2,3}\)$/.test(l)) || '';
+      const contrat = infos.find((l) => /^(CDI|CDD|Intérim|Stage|Alternance|Freelance|Indépendant)/i.test(l)) || '';
+      const salaire = infos.find((l) => l.includes('€')) || '';
+      const entreprise = infos.find((l) => l !== lieu && l !== contrat && l !== salaire) || '';
 
-    offres.push({
-      json: {
+      const cle = `hellowork-${idOffre}`;
+      if (dejaVues.has(cle)) continue;
+      dejaVues.add(cle);
+
+      offres.push({
         source: 'HelloWork',
         intitule,
         entreprise,
@@ -90,9 +92,14 @@ for (const item of $input.all()) {
         mailId: mail.id,
         dateReception: mail.date,
         aVerifier: !intitule || !entreprise || !lieu,
-      },
-    });
+      });
+    }
   }
+  return offres;
 }
 
-return offres;
+// ---------- Adaptateurs ----------
+if (typeof module !== 'undefined') module.exports = { extraireOffresHellowork };
+if (typeof $input !== 'undefined') {
+  return extraireOffresHellowork($input.all().map((item) => item.json)).map((json) => ({ json }));
+}
