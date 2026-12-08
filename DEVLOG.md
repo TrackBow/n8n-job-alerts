@@ -334,3 +334,63 @@ Les données d'exemple montrent que « ça marche », pas que les cas limites so
 Les clients mail ignorent souvent les blocs `<style>` : on met les styles directement sur les balises (`style="..."`).
 
 **Temps passé :** environ 30 min
+
+---
+
+## Session 6 — Publication : export, tests, CI (2026-12-03 → 2026-12-08)
+
+**Objectif :** rendre le projet publiable et vérifiable : workflows exportés sans données personnelles, code testé, vérifications automatiques à chaque push.
+
+### Ce qui a été fait
+- [x] Export JSON des deux workflows dans `workflows/raw/` (ignoré par Git)
+- [x] Script `scripts/nettoyer-export.mjs` : retire pinData, ID de credentials, ID d'instance, et remplace l'adresse Gmail, l'ID de la Google Sheet et l'ID du libellé par des valeurs à renseigner ; mode `--verifier` pour la CI
+- [x] Parseurs et pré-filtre réécrits en fonction « pure » + deux adaptateurs (n8n / Node.js) : un seul fichier, collé tel quel dans n8n et importé par les tests
+- [x] Mails d'exemple (fixtures) écrits à la main sur le modèle des vrais, sans données personnelles ni liens de suivi
+- [x] 28 tests `node --test` : 3 parseurs, pré-filtre (contrat, technos de niche, zone), cohérence workflow exporté / dépôt
+- [x] Règle « technos de niche » ajoutée au pré-filtre (Sage, SAP, AS400, COBOL, WinDev) : elle était décrite en session 5 mais n'avait jamais été écrite
+- [x] Workflow publié en v1.2.0, 3 offres de niche écartées dès la première exécution (AS400, Sage X3, COBOL)
+- [x] CI GitHub Actions : `docker compose config`, vérification des exports, tests, gitleaks sur tout l'historique
+- [x] README : badge CI, section tests, valeurs à remplacer après import, limites connues
+- [x] Google Sheet : colonne Statut (liste déroulante) et vues filtrées « À traiter »
+
+### Problèmes rencontrés / solutions
+| Problème | Cause | Solution |
+| :- | :- | :- |
+| Pas de bouton « Download » dans n8n | Renommé dans n8n 2.x | Menu ⋯ → **Export JSON** |
+| Données de test épinglées dans l'export « Alerte erreurs » | Error Trigger encore épinglé au moment de l'export | Retirées par le script de nettoyage ; désépinglé dans n8n |
+| Offre Sage X3 revenue dans la feuille le 03/12 | La règle des technos de niche n'existait pas dans le code, malgré le DEVLOG de la session 5 | Règle écrite, testée, et test de cohérence ajouté pour que l'écart ne se reproduise pas |
+| Code d'un nœud n8n impossible à tester avec Node | `$input` n'existe que dans n8n | Fonction pure + adaptateurs protégés par `typeof` |
+| 2 tests en échec à la première écriture | Les tests étaient faux : salaire « par mois » bien reconnu, fixture HelloWork qui ne respectait pas le format réel | Tests et fixture corrigés |
+| `node --test tests/` en erreur | Un dossier n'est pas un fichier de test | `node --test` seul trouve les fichiers `*.test.js` |
+| Test de cohérence rouge après la publication de la v1.2.0 | Le nouvel export était resté dans Téléchargements sous le nom `(1).json` ; le script avait relu l'ancien | Renommer et remplacer le fichier dans `workflows/raw/` |
+
+### Ce que j'ai compris
+
+**Fonction pure et adaptateurs**
+Une fonction qui reçoit des données et en renvoie d'autres, sans rien lire d'extérieur, se teste facilement. Le code spécifique à l'environnement (`$input` pour n8n, `module.exports` pour Node) est isolé dans deux lignes en bas du fichier, et `typeof` permet de tester l'existence d'une variable sans planter.
+
+**Fixtures**
+Un mail d'exemple doit reproduire fidèlement le format réel (sinon on teste un cas qui n'existe pas) et contenir exprès les cas difficiles : badges, doublons, entités HTML. Il ne doit jamais contenir de vraies données : les liens LinkedIn contiennent des jetons liés au compte (`otpToken`).
+
+**Un test peut être faux**
+Quand un test échoue, il faut se demander qui a raison : le code ou le test. Deux de mes premiers tests se trompaient.
+
+**Garde-fou de cohérence**
+Tester des fichiers ne sert à rien si n8n exécute autre chose. Le test qui compare le workflow exporté au dépôt a détecté tout seul un export oublié : c'est exactement l'erreur de la session 5, rendue impossible.
+
+**Intégration continue**
+À chaque push, GitHub exécute les vérifications sur une machine Linux neuve ; une étape échoue si sa commande renvoie un code différent de 0. Le vert signifie « rien de ce que je sais vérifier n'est cassé », pas « tout fonctionne » : les vrais formats de mail, le LLM et les credentials ne sont pas vérifiés. La CI ne vaut que ce que valent ses tests.
+
+**Ce que la session de candidatures a appris sur le tri**
+Sur une quarantaine d'offres retenues relues en détail, environ une sur six était accessible à un premier poste. Les exigences d'expérience et certains stages n'apparaissent que dans la description, que le workflow ne lit pas ; le champ « Exp. » de HelloWork s'est trompé plusieurs fois ; et une justification du LLM a été inventée à partir d'un intitulé mal écrit (« Leah Tech IA » jugé « adapté à un débutant »). La justification est une piste, pas une information vérifiée.
+
+**Reste à faire (v1.3 et suite) :**
+- [ ] Zone : liste officielle des communes du Nord à la place des listes de villes
+- [ ] Lecture de la page de l'offre (HelloWork, Indeed) : niveau d'expérience et stages non signalés dans l'intitulé
+- [ ] Onglet « Écartées » pour mesurer les faux négatifs
+- [ ] Exclure de la recherche Gmail l'alerte Indeed « job Été » (ou la traiter à part)
+- [ ] Post LinkedIn
+- [ ] Projet 2 : serveur MCP en Python exposant la feuille d'offres
+
+**Temps passé :** environ 1 h 30 (export le 03/12, tests et CI le 08/12)
+

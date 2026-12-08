@@ -17,7 +17,7 @@ Tri automatique de mes alertes emploi Gmail (LinkedIn, Indeed, HelloWork) : extr
 
 1. Lire les alertes emploi reçues sur Gmail.
 2. Extraire chaque offre : intitulé, entreprise, lieu, contrat, salaire, lien.
-3. Pré-filtrer par règles (stage, alternance, zone géographique), puis faire classer le reste par un LLM : *à regarder* ou *à écarter*, avec une courte justification.
+3. Pré-filtrer par règles (stage, alternance, technos de niche, zone géographique), puis faire classer le reste par un LLM : *à regarder* ou *à écarter*, avec une courte justification.
 4. Ajouter les offres retenues dans une Google Sheet, sans doublons.
 
 Contrainte : 100 % gratuit (pas d'API payante, LLM local).
