@@ -394,3 +394,37 @@ Sur une quarantaine d'offres retenues relues en détail, environ une sur six ét
 
 **Temps passé :** environ 1 h 30 (export le 03/12, tests et CI le 08/12)
 
+
+---
+
+## Session 7 — Élargir la recherche au-delà du dev (2026-12-09, en cours)
+
+### Objectif
+Recevoir aussi des offres liées à ma formation (traitement du signal, audio, vidéo, vision, systèmes audiovisuels) et ajouter de nouvelles sources (APEC, Welcome to the Jungle, France Travail).
+
+### Ce qui a été fait
+1. Profil APEC complété (métiers, secteurs, compétences, objectif professionnel, projet GitHub en lien) ; alertes à créer par thème : dev/IA, signal/audio/vidéo, R&D, audiovisuel technique.
+2. Prompt du LLM corrigé (`regles/preparer-prompt.js`) : le profil citait déjà le traitement du signal, mais la règle de décision ne gardait que « développeur, ingénieur logiciel, data ou IA ». Ajout des domaines signal (audio, vidéo, image), vision, acoustique, embarqué, R&D, d'exemples de postes, et des métiers d'exécution de l'audiovisuel à écarter (monteur, cadreur, régisseur, technicien plateau, intermittent).
+3. Nouveau script `scripts/tester-prompt.mjs` : envoie 11 offres fictives à l'Ollama local et compare les décisions aux décisions attendues. Résultat : 11/11. Il lit les consignes directement dans le fichier du dépôt ; il ne tourne pas dans la CI, qui n'a pas d'Ollama.
+4. Workflow republié en v1.2.1, exporté, nettoyé : 28/28 tests.
+
+### Problèmes rencontrés
+
+| Problème | Cause | Solution |
+| :- | :- | :- |
+| `fetch failed`, `ECONNREFUSED 127.0.0.1:11434` | Ollama n'était pas lancé | Lancer Ollama ; le script affiche maintenant un message clair dans ce cas |
+| Test de cohérence rouge après la modification du prompt | Normal : n8n n'avait pas encore le nouveau code | Recopier le fichier dans n8n, publier, réexporter |
+
+### Ce que j'ai compris
+
+**Où se règle quoi**
+n8n ne cherche pas d'offres, il trie ce qui arrive dans Gmail. Élargir la recherche se fait à trois endroits : les mots-clés des alertes sur chaque site, le prompt du LLM (sinon il écarte les nouvelles offres) et un parseur par nouveau site.
+
+**Un test de prompt facile ne prouve pas grand-chose**
+Plusieurs cas reprennent presque mot pour mot les exemples du prompt. Le test montre que le modèle suit les consignes, pas qu'il tranchera bien les cas ambigus (« Ingénieur du son », « Ingénieur d'affaires audiovisuel »). Les vraies offres diront s'il faut ajouter des cas.
+
+**Reste à faire :**
+- [ ] Créer les alertes APEC, Welcome to the Jungle et France Travail
+- [ ] Parseurs APEC, WTTJ et France Travail, à partir des premiers vrais mails (fixtures inventées)
+- [ ] Ajouter les expéditeurs à la recherche Gmail et au Switch
+- [ ] Doublons entre sites : la clé dépend de la source, la même offre vue sur deux sites donnera deux lignes

@@ -6,15 +6,15 @@ const CONSIGNES = `Tu tries des offres d'emploi pour un candidat. Réponds uniqu
 
 Profil du candidat :
 - Ingénieur diplômé en 2026 (INSA Hauts-de-France, audiovisuel et multimédia), premier emploi.
-- Recherche un CDI ou CDD d'ingénieur ou de développeur : développement logiciel (Python surtout), IA / machine learning / LLM, data (data engineering, data science), traitement du signal, systèmes audiovisuels.
+- Recherche un CDI ou CDD d'ingénieur ou de développeur : développement logiciel (Python surtout), IA / machine learning / LLM, data (data engineering, data science), traitement du signal (audio, vidéo, image), vision par ordinateur, acoustique, systèmes audiovisuels, logiciel embarqué, R&D.
 - Expérience : débutant. Accepte les postes demandant jusqu'à 3 ans d'expérience.
 - Zone : département du Nord (59), Hainaut belge (Mons, Tournai, Mouscron, Charleroi) et Courtrai, ou télétravail complet.
 - Quand le lieu est marqué "zone vérifiée", il est dans la zone : n'écarte jamais une offre pour son lieu dans ce cas.
 
 Décision :
-- "a_regarder" si le poste est technique, dans ses domaines, compatible avec un débutant et dans la zone.
-- "a_ecarter" si : poste non technique (vente, restauration, logistique, commerce…), domaine sans rapport, plus de 3 ans d'expérience clairement exigés (Senior, Lead, Expert, Manager, sauf mention junior), ou lieu hors zone.
-- Tout poste de développeur, d'ingénieur logiciel, data ou IA est un poste technique.
+- "a_regarder" si le poste est un poste technique d'ingénieur ou de développeur, dans ses domaines, compatible avec un débutant et dans la zone.
+- "a_ecarter" si : poste non technique (vente, restauration, logistique, commerce…), domaine sans rapport (mécanique, BTP, chimie…), métier d'exécution de l'audiovisuel (monteur, cadreur, régisseur, technicien plateau, intermittent du spectacle), plus de 3 ans d'expérience clairement exigés (Senior, Lead, Expert, Manager, sauf mention junior), ou lieu hors zone.
+- Sont dans ses domaines, par exemple : développeur, ingénieur logiciel, data ou IA, ingénieur traitement du signal, ingénieur audio ou vidéo, ingénieur vision, ingénieur R&D, ingénieur systèmes audiovisuels, ingénieur logiciel embarqué.
 - En cas de doute, choisis "a_regarder".
 
 Justification : une seule phrase de 15 mots maximum, en français.`;
